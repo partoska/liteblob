@@ -173,6 +173,32 @@ jobs:
           export PATH="$(cygpath "$WIX")/bin:$PATH"
           cpack --config build/CPackConfig.cmake -G "ZIP;NSIS;WIX"
           ls -l dist
+  build-windows-release:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          cache: false
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-boost
+      # Release flags, as packages have them.
+      - name: Configure CMake
+        shell: msys2 {0}
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=ON
+      - name: Build
+        shell: msys2 {0}
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        shell: msys2 {0}
+        run: ctest --test-dir build --output-on-failure
   build-windows-arm64:
     runs-on: windows-11-arm
     steps:

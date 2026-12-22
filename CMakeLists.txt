@@ -53,6 +53,11 @@ else()
     set(CMAKE_C_FLAGS_RELEASE "-Os -g0 -DNDEBUG")
     set(CMAKE_CXX_FLAGS_DEBUG "-O0 -g3 -D_DEBUG=1")
     set(CMAKE_CXX_FLAGS_RELEASE "-Os -g0 -DNDEBUG")
+    # -Os merges constructor variants, and GCC 16 on MinGW then refers to a
+    # merged std::string constructor that libstdc++ does not export.
+    if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        string(APPEND CMAKE_CXX_FLAGS_RELEASE " -fno-declone-ctor-dtor")
+    endif()
     set(PL_WARNINGS -Wall -Wextra -Werror -pedantic -Werror=return-type -Werror=array-bounds)
 endif()
 
