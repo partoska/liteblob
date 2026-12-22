@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<title>LiteBlob</title>
+<defs>
+<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#0E5A63"/>
+  <stop offset="1" stop-color="#062C35"/>
+</linearGradient>
+<linearGradient id="lava" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#FFD36B"/>
+  <stop offset="1" stop-color="#FF6F4F"/>
+</linearGradient>
+<radialGradient id="warm" cx="0.5" cy="0.85" r="0.6">
+  <stop offset="0" stop-color="#FF8A5B" stop-opacity="0.45"/>
+  <stop offset="1" stop-color="#FF8A5B" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="clip"><rect x="100" y="100" width="824" height="824" rx="186" ry="186"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+  <rect x="100" y="100" width="824" height="824" fill="url(#tile)"/>
+  <rect x="100" y="100" width="824" height="824" fill="url(#warm)"/>
+  <!-- pool at the bottom -->
+  <path d="M100,800 C220,740 330,770 420,742 C520,712 600,760 700,736 C800,712 860,760 924,740 L924,924 L100,924 Z" fill="url(#lava)"/>
+  <!-- rising blobs -->
+  <path d="M520,700 C470,700 430,662 436,610 C442,560 486,530 530,536 C580,542 612,584 606,632 C600,676 566,700 520,700 Z" fill="url(#lava)"/>
+  <path d="M470,748 C490,744 500,726 512,716 C524,726 536,744 560,748 Z" fill="url(#lava)"/>
+  <path d="M392,468 C338,468 300,426 306,370 C312,316 362,282 414,290 C468,298 500,344 494,396 C488,440 448,468 392,468 Z" fill="url(#lava)"/>
+  <path d="M664,330 C628,330 604,302 608,268 C612,234 644,214 676,220 C710,226 728,256 724,288 C720,314 694,330 664,330 Z" fill="url(#lava)"/>
+  <circle cx="600" cy="196" r="22" fill="#FFD36B"/>
+  <circle cx="300" cy="560" r="16" fill="#FFB25E"/>
+  <circle cx="720" cy="520" r="28" fill="#FFA05A"/>
+</g>
+<g fill="#FFFFFF" opacity="0.55">
+  <ellipse cx="370" cy="336" rx="34" ry="18" transform="rotate(-25 370 336)"/>
+  <ellipse cx="500" cy="580" rx="30" ry="15" transform="rotate(-25 500 580)"/>
+  <ellipse cx="652" cy="246" rx="20" ry="10" transform="rotate(-25 652 246)"/>
+</g>
+</svg>

@@ -1,0 +1,14 @@
+LiteBlob (liteblob)
+
+This installer will place the liteblob command-line tool into
+/usr/local/bin, and the libliteblob library with its headers into
+/usr/local/lib and /usr/local/include.
+
+LiteBlob is simple, streaming object storage. The liteblob command runs
+a small HTTP server that stores files by UUID with tags, and works as its
+client: put, get, tag, list and remove objects, and sync stores. Bodies
+stream straight to disk and back, so objects of any size use little
+memory. The library, libliteblob, embeds the same store and server in C++
+programs, and plugins add other storage backends.
+
+After installation, run "liteblob --help" in a terminal to get started.

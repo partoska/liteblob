@@ -1,0 +1,47 @@
+{
+  "name": "@partoska/liteblob",
+  "version": "2.0.0",
+  "description": "Simple, streaming object storage: store files by UUID over HTTP.",
+  "bin": {
+    "liteblob": "bin/liteblob.js"
+  },
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE.md",
+    "LICENSE-EXCEPTION.txt",
+    "LICENSE-bikini.txt"
+  ],
+  "optionalDependencies": {
+    "@partoska/liteblob-darwin": "2.0.0",
+    "@partoska/liteblob-linux-x64": "2.0.0",
+    "@partoska/liteblob-linux-arm64": "2.0.0",
+    "@partoska/liteblob-win32-x64": "2.0.0",
+    "@partoska/liteblob-win32-arm64": "2.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/partoska/liteblob.git"
+  },
+  "homepage": "https://lab.partoska.com/liteblob",
+  "bugs": {
+    "url": "https://github.com/partoska/liteblob/issues"
+  },
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "object-storage",
+    "blob",
+    "storage",
+    "http",
+    "uuid",
+    "server",
+    "cli",
+    "files"
+  ]
+}

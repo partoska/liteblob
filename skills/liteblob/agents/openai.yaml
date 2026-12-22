@@ -1,0 +1,5 @@
+interface:
+  display_name: "liteblob"
+  short_description: "Run LiteBlob and store, fetch, tag and list objects by UUID"
+  icon_large: "./assets/logo.png"
+  default_prompt: "Use $liteblob to run the server or construct the exact command, curl call or code for my object storage task."

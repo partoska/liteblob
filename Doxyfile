@@ -1,0 +1,49 @@
+# LiteBlob - Simple, streaming object storage.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Developed by Partoska Laboratory team, <https://lab.partoska.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# You can contact the author(s) via email at ask <at> partoska.com.
+#
+#
+# Doxygen settings for the public API of libliteblob (./doc.sh); only what
+# differs from Doxygen's defaults. PROJECT_NUMBER comes from doc.sh.
+
+PROJECT_NAME           = LiteBlob
+PROJECT_BRIEF          = "Simple, streaming object storage"
+PROJECT_LOGO           = img/logo.svg
+OUTPUT_DIRECTORY       = docs
+INPUT                  = src/lib/inc/liteblob
+FILE_PATTERNS          = *.hpp *.h
+RECURSIVE              = YES
+STRIP_FROM_PATH        = src/lib/inc
+STRIP_FROM_INC_PATH    = src/lib/inc
+JAVADOC_AUTOBRIEF      = YES
+EXTRACT_ALL            = NO
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+EXCLUDE_SYMBOLS        = detail liteblob::detail liteblob::sdk::detail LB_LOG_LINE
+WARN_IF_UNDOCUMENTED   = YES
+WARN_NO_PARAMDOC       = NO
+WARN_FORMAT            = "$file:$line: $text"
+QUIET                  = YES
+GENERATE_LATEX         = NO
+GENERATE_TREEVIEW      = YES
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+PREDEFINED             = __cplusplus
+SORT_MEMBER_DOCS       = NO
+SOURCE_BROWSER         = NO
+HAVE_DOT               = NO

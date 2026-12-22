@@ -1,0 +1,64 @@
+LiteBlob Plugin Exception, version 1.0
+
+Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
+
+This exception is an additional permission under section 7 of the GNU
+Affero General Public License, version 3 ("AGPLv3"). It applies to
+LiteBlob, which is otherwise licensed under the AGPLv3 (see LICENSE.md).
+
+0. Definitions.
+
+"LiteBlob" means the software distributed by the copyright holder under
+the AGPLv3 with this exception, including the liteblob program and the
+libliteblob library.
+
+"Plugin Interface" means the following files of LiteBlob, as installed
+under include/liteblob/ or found under src/lib/inc/liteblob/ in the
+source code, and their later versions published by the copyright holder
+under this exception:
+
+  plugin.h                 the plugin binary interface (C),
+  plugin.hpp               the plugin software development kit (C++),
+  testing/conformance.hpp  the plugin conformance tests,
+  testing/lbtest.hpp       the test framework they use.
+
+"Plugin" means a work that, when run, is loaded by LiteBlob as a storage
+backend through the entry point declared in plugin.h, and that interacts
+with LiteBlob only through the Plugin Interface. A work that contains or
+is derived from any part of LiteBlob other than the Plugin Interface is
+not a Plugin.
+
+1. Permission to license Plugins under terms of your choice.
+
+You may create a Plugin and convey it, in source or object form, under
+terms of your choice, even though it includes, is compiled with, or
+links with the Plugin Interface. The same holds for the source code of
+the Plugin's own tests, even though they use the conformance tests and
+the test framework, and the test programs built from them link with
+libliteblob; such a test program conveyed in object form is a
+combination with LiteBlob under section 2. The AGPLv3 does not
+require you to license the Plugin, or to offer its source code, because
+of that use. This includes section 13 of the AGPLv3: a Plugin's source
+code need not be offered to users who interact with LiteBlob remotely
+because LiteBlob runs with that Plugin loaded.
+
+2. Permission to combine.
+
+You may run LiteBlob with any Plugin loaded, and convey LiteBlob together
+with Plugins, provided that LiteBlob itself, and any modifications you
+make to it, remain under the AGPLv3 with this exception and you meet all
+of its requirements for LiteBlob. The Plugins keep their own terms.
+
+3. No other permissions.
+
+This exception does not grant any permission for works other than
+Plugins. In particular, a program that includes, links with or embeds
+libliteblob other than through the Plugin Interface, as well as any
+modified version of LiteBlob, remains subject to the AGPLv3 in full.
+
+4. Removal.
+
+If you modify LiteBlob, you may extend this exception to your version,
+but you are not obliged to do so. If you do not wish to do so, delete
+this exception statement from your version, as section 7 of the AGPLv3
+allows.

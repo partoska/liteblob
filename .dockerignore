@@ -1,0 +1,9 @@
+# Only the sources go into the build context.
+*
+!CMakeLists.txt
+!LICENSE.md
+!LICENSE-EXCEPTION.txt
+!README.md
+!assets/
+!deps/
+!src/

@@ -1,0 +1,245 @@
+#
+# LiteBlob - Simple, streaming object storage.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Developed by Partoska Laboratory team, <https://lab.partoska.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# You can contact the author(s) via email at ask <at> partoska.com.
+#
+#
+
+name: Build
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-linux-amd64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libboost-dev doxygen
+      - name: Configure CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DWITH_SANITIZERS=ON -DWITH_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Check API documentation
+        run: ./doc.sh --check
+  build-linux-release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libboost-dev
+      # Release flags, as packages have them.
+      - name: Configure CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Install and build a program against the package
+        run: |
+          set -euo pipefail
+          cmake --install build --prefix "$PWD/prefix"
+          mkdir consumer
+          cat > consumer/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.20)
+          project(consumer CXX)
+          # No C++ standard here: LiteBlob::liteblob brings C++20 along.
+          find_package(LiteBlob REQUIRED)
+          add_executable(consumer main.cpp)
+          target_link_libraries(consumer PRIVATE LiteBlob::liteblob)
+          CMAKE
+          cat > consumer/main.cpp <<'CPP'
+          #include <liteblob/liteblob.hpp>
+          int main() {
+            liteblob::config cfg;
+            cfg.store = "objects/store";
+            cfg.meta = "objects/meta";
+            auto st = liteblob::store::open(cfg);
+            if (!st) return 1;
+            auto up = (*st)->create();
+            if (!up || !up->write("hello").ok()) return 1;
+            auto info = up->commit();
+            if (!info) return 1;
+            auto down = (*st)->get(info->id);
+            return down && down->read_all().value() == "hello" ? 0 : 1;
+          }
+          CPP
+          cmake -S consumer -B consumer/build -DCMAKE_PREFIX_PATH="$PWD/prefix"
+          cmake --build consumer/build
+          (cd consumer && ./build/consumer)
+  build-linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libboost-dev
+      - name: Configure CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DWITH_SANITIZERS=ON -DWITH_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+  build-linux-docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t liteblob:ci .
+      - name: Run and query the server
+        run: |
+          set -euo pipefail
+          docker run -d --name lb -p 8081:8081 -e LITEBLOB_TOKEN=ci liteblob:ci
+          for _ in $(seq 1 50); do
+            curl -fs http://127.0.0.1:8081/_/health && break
+            sleep 0.2
+          done
+          id=$(curl -fs -X POST -H 'Authorization: Bearer ci' --data-binary hello \
+                 -o /dev/null -w '%header{location}' http://127.0.0.1:8081/)
+          test "$(curl -fs -H 'Authorization: Bearer ci' "http://127.0.0.1:8081$id")" = hello
+          docker stop lb
+          test "$(docker inspect --format '{{.State.ExitCode}}' lb)" = 0
+  build-macos:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        run: brew install boost
+      - name: Configure CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DWITH_SANITIZERS=ON -DWITH_TESTS=ON -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+  build-windows-amd64:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          cache: false
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-nsis
+      - name: Configure CMake
+        shell: msys2 {0}
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DWITH_TESTS=ON
+      - name: Build
+        shell: msys2 {0}
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        shell: msys2 {0}
+        run: ctest --test-dir build --output-on-failure
+      # Catches installer problems before a release tag does.
+      - name: Package (ZIP, NSIS, WiX)
+        shell: msys2 {0}
+        run: |
+          export PATH="$(cygpath "$WIX")/bin:$PATH"
+          cpack --config build/CPackConfig.cmake -G "ZIP;NSIS;WIX"
+          ls -l dist
+  build-windows-arm64:
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          cache: false
+          update: true
+          install: >-
+            mingw-w64-clang-aarch64-clang
+            mingw-w64-clang-aarch64-cmake
+            mingw-w64-clang-aarch64-ninja
+            mingw-w64-clang-aarch64-boost
+      - name: Configure CMake
+        shell: msys2 {0}
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DWITH_TESTS=ON
+      - name: Build
+        shell: msys2 {0}
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        shell: msys2 {0}
+        run: ctest --test-dir build --output-on-failure
+  # The library with MSVC; Boost headers from vcpkg. Not yet built on a real
+  # MSVC, so its failures do not fail the workflow until it has passed once.
+  build-windows-msvc:
+    runs-on: windows-2025
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install Boost
+        shell: bash
+        run: |
+          "$VCPKG_INSTALLATION_ROOT/vcpkg" install boost-beast boost-asio boost-headers --triplet x64-windows
+      - name: Configure CMake
+        shell: bash
+        run: cmake -S . -B build -A x64 -DWITH_TESTS=ON -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+      - name: Build
+        shell: bash
+        run: cmake --build build --config Debug --parallel 4
+      - name: Run tests
+        shell: bash
+        run: ctest --test-dir build -C Debug --output-on-failure
+  build-npm:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check npm launcher
+        run: node --check npm/liteblob/bin/liteblob.js
+      - name: Verify versions
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^project(liteblob VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          node .github/scripts/npm-version.js verify "$VERSION"
+      - name: Dry-run pack all npm packages
+        run: |
+          set -euo pipefail
+          .github/scripts/npm-licenses.sh
+          for d in npm/*/; do
+            ( cd "$d" && npm pack --dry-run )
+          done

@@ -1,0 +1,495 @@
+#
+# LiteBlob - Simple, streaming object storage.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Developed by Partoska Laboratory team, <https://lab.partoska.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# You can contact the author(s) via email at ask <at> partoska.com.
+#
+#
+
+# A tag v<version> builds every package, publishes the GitHub release with
+# SHA256SUMS, then npm, the Homebrew tap, the Scoop bucket and the container
+# image. Secrets: HOMEBREW_TAP_TOKEN, SCOOP_BUCKET_TOKEN (npm publishes with
+# provenance through the id-token, the image goes to ghcr.io with
+# GITHUB_TOKEN).
+
+name: Release
+on:
+  push:
+    tags:
+      - "v*"
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  # Bare Linux binaries carry libstdc++ and libgcc, so they need only glibc
+  # (2.39, Ubuntu 24.04 or newer).
+  LINUX_LDFLAGS: -static-libstdc++ -static-libgcc
+jobs:
+  check-version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Verify tag matches project version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION=${GITHUB_REF_NAME#v}
+          CMAKE_VERSION=$(sed -n 's/^project(liteblob VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          echo "tag=${VERSION} cmake=${CMAKE_VERSION}"
+          if [ "$VERSION" != "$CMAKE_VERSION" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match CMakeLists.txt (${CMAKE_VERSION})"
+            exit 1
+          fi
+          node .github/scripts/npm-version.js verify "$VERSION"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+  build-linux:
+    needs: [check-version]
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libboost-dev rpm
+      - name: Configure CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=ON -DCMAKE_EXE_LINKER_FLAGS="$LINUX_LDFLAGS"
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Package
+        run: cpack --config build/CPackConfig.cmake
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: liteblob_linux_${{ matrix.arch }}
+          path: build/src/cli/liteblob
+          retention-days: 7
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages_linux_${{ matrix.arch }}
+          path: dist/
+          retention-days: 7
+  build-macos:
+    needs: [check-version]
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        run: brew install boost
+      - name: Configure CMake
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=ON -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Package
+        run: cpack --config build/CPackConfig.cmake
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: liteblob_darwin_universal
+          path: build/src/cli/liteblob
+          retention-days: 7
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages_darwin_universal
+          path: dist/
+          retention-days: 7
+  build-windows-amd64:
+    needs: [check-version]
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          cache: false
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-nsis
+      - name: Configure CMake
+        shell: msys2 {0}
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=ON
+      - name: Build
+        shell: msys2 {0}
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        shell: msys2 {0}
+        run: ctest --test-dir build --output-on-failure
+      - name: Package (ZIP, NSIS, WiX)
+        shell: msys2 {0}
+        run: |
+          export PATH="$(cygpath "$WIX")/bin:$PATH"
+          cpack --config build/CPackConfig.cmake -G "ZIP;NSIS;WIX"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: liteblob_windows_amd64
+          path: build/bin/liteblob.exe
+          retention-days: 7
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages_windows_amd64
+          path: dist/
+          retention-days: 7
+  build-windows-arm64:
+    needs: [check-version]
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          cache: false
+          update: true
+          install: >-
+            mingw-w64-clang-aarch64-clang
+            mingw-w64-clang-aarch64-cmake
+            mingw-w64-clang-aarch64-ninja
+            mingw-w64-clang-aarch64-boost
+      - name: Configure CMake
+        shell: msys2 {0}
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=ON
+      - name: Build
+        shell: msys2 {0}
+        run: cmake --build build --parallel 4
+      - name: Run tests
+        shell: msys2 {0}
+        run: ctest --test-dir build --output-on-failure
+      - name: Package (ZIP, NSIS)
+        shell: msys2 {0}
+        run: cpack --config build/CPackConfig.cmake -G "ZIP;NSIS"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: liteblob_windows_arm64
+          path: build/bin/liteblob.exe
+          retention-days: 7
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages_windows_arm64
+          path: dist/
+          retention-days: 7
+  package-skill:
+    needs: [check-version]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Package skill
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [ ! -f skills/liteblob/SKILL.md ]; then
+            echo "::warning::no skills/liteblob/SKILL.md, the release has no skill archive"
+            exit 0
+          fi
+          if ! grep -qx 'name: liteblob' skills/liteblob/SKILL.md; then
+            echo "::error::skills/liteblob/SKILL.md does not declare the liteblob skill"
+            exit 1
+          fi
+          # The archive holds the skill folder itself (liteblob/SKILL.md,
+          # ...), the layout agent tools expect when installing from a zip.
+          ( cd skills && zip -r -X "../dist/liteblob_${VERSION}_skill.zip" liteblob -x '*/.*' )
+          unzip -l "dist/liteblob_${VERSION}_skill.zip"
+      # Not named liteblob_*, so the npm, Homebrew and Scoop jobs do not
+      # download it.
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: skill_liteblob
+          path: dist/
+          if-no-files-found: ignore
+          retention-days: 7
+  release:
+    needs:
+      [
+        check-version,
+        build-linux,
+        build-macos,
+        build-windows-amd64,
+        build-windows-arm64,
+        package-skill,
+      ]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts/
+      - name: Collect release assets
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp artifacts/liteblob_linux_amd64/liteblob release/liteblob_${VERSION}_linux_amd64
+          cp artifacts/liteblob_linux_arm64/liteblob release/liteblob_${VERSION}_linux_arm64
+          cp artifacts/liteblob_darwin_universal/liteblob release/liteblob_${VERSION}_darwin_universal
+          cp artifacts/liteblob_windows_amd64/liteblob.exe release/liteblob_${VERSION}_windows_amd64.exe
+          cp artifacts/liteblob_windows_arm64/liteblob.exe release/liteblob_${VERSION}_windows_arm64.exe
+          cp artifacts/packages_*/* release/
+          if [ -d artifacts/skill_liteblob ]; then
+            cp artifacts/skill_liteblob/* release/
+          fi
+          ( cd release && sha256sum * > SHA256SUMS )
+          cat release/SHA256SUMS
+      - name: Create release
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+  npm-publish:
+    needs: [check-version, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+      - name: Upgrade npm
+        run: npm install -g npm@latest
+      - name: Download binary artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: liteblob_*
+          path: artifacts/
+      - name: Stamp and verify package versions
+        run: |
+          node .github/scripts/npm-version.js stamp "$VERSION"
+          node .github/scripts/npm-version.js verify "$VERSION"
+      - name: Stage native binaries into platform packages
+        run: |
+          set -euo pipefail
+          declare -A SRC=(
+            [npm/liteblob-darwin/bin/liteblob]=artifacts/liteblob_darwin_universal/liteblob
+            [npm/liteblob-linux-x64/bin/liteblob]=artifacts/liteblob_linux_amd64/liteblob
+            [npm/liteblob-linux-arm64/bin/liteblob]=artifacts/liteblob_linux_arm64/liteblob
+            [npm/liteblob-win32-x64/bin/liteblob.exe]=artifacts/liteblob_windows_amd64/liteblob.exe
+            [npm/liteblob-win32-arm64/bin/liteblob.exe]=artifacts/liteblob_windows_arm64/liteblob.exe
+          )
+          for dest in "${!SRC[@]}"; do
+            src="${SRC[$dest]}"
+            if [ ! -f "$src" ]; then
+              echo "::error::missing expected binary artifact: $src"
+              exit 1
+            fi
+            mkdir -p "$(dirname "$dest")"
+            cp "$src" "$dest"
+            chmod +x "$dest"
+          done
+      - name: Stage license files into all packages
+        run: .github/scripts/npm-licenses.sh
+      - name: Publish packages
+        run: |
+          set -euo pipefail
+          # Platform packages first, so the main package's optionalDependencies
+          # resolve as soon as it is published. Already-published versions are
+          # skipped, which makes re-running this job safe.
+          for d in npm/liteblob-darwin npm/liteblob-linux-x64 npm/liteblob-linux-arm64 \
+                   npm/liteblob-win32-x64 npm/liteblob-win32-arm64 npm/liteblob; do
+            name=$(node -p "require('./$d/package.json').name")
+            if npm view "${name}@${VERSION}" version >/dev/null 2>&1; then
+              echo "${name}@${VERSION} already published, skipping"
+              continue
+            fi
+            ( cd "$d" && npm publish --provenance --access public )
+          done
+  homebrew-update:
+    needs: [check-version, release]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout homebrew-tap
+        uses: actions/checkout@v7
+        with:
+          repository: partoska/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      - name: Download binary artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: liteblob_*
+          path: artifacts/
+      - name: Update formula
+        run: |
+          set -euo pipefail
+          F=Formula/liteblob.rb
+          SHA256_DARWIN=$(sha256sum artifacts/liteblob_darwin_universal/liteblob | cut -d' ' -f1)
+          SHA256_LINUX_AMD64=$(sha256sum artifacts/liteblob_linux_amd64/liteblob | cut -d' ' -f1)
+          SHA256_LINUX_ARM64=$(sha256sum artifacts/liteblob_linux_arm64/liteblob | cut -d' ' -f1)
+          sed -i "s/version \".*\"/version \"${VERSION}\"/" "$F"
+          sed -i "/url .*darwin_universal/{n; s/sha256 \".*\"/sha256 \"${SHA256_DARWIN}\"/}" "$F"
+          sed -i "/url .*linux_amd64/{n; s/sha256 \".*\"/sha256 \"${SHA256_LINUX_AMD64}\"/}" "$F"
+          sed -i "/url .*linux_arm64/{n; s/sha256 \".*\"/sha256 \"${SHA256_LINUX_ARM64}\"/}" "$F"
+          # Fail loudly if the formula layout drifted and a substitution missed.
+          for expected in "version \"${VERSION}\"" "sha256 \"${SHA256_DARWIN}\"" \
+                          "sha256 \"${SHA256_LINUX_AMD64}\"" "sha256 \"${SHA256_LINUX_ARM64}\""; do
+            if ! grep -qF "$expected" "$F"; then
+              echo "::error::$F was not updated: missing ${expected}"
+              exit 1
+            fi
+          done
+          cat "$F"
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "p6a-ops"
+          git config user.email "p6a-ops@users.noreply.github.com"
+          git add Formula/liteblob.rb
+          if git diff --cached --quiet; then
+            echo "Formula already up to date"
+            exit 0
+          fi
+          git commit -m "Update liteblob to ${GITHUB_REF_NAME}"
+          git push
+  scoop-update:
+    needs: [check-version, release]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout scoop-bucket
+        uses: actions/checkout@v7
+        with:
+          repository: partoska/scoop-bucket
+          token: ${{ secrets.SCOOP_BUCKET_TOKEN }}
+      - name: Download binary artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: liteblob_windows_*
+          path: artifacts/
+      - name: Update manifest
+        run: |
+          set -euo pipefail
+          SHA256_AMD64=$(sha256sum artifacts/liteblob_windows_amd64/liteblob.exe | cut -d' ' -f1)
+          SHA256_ARM64=$(sha256sum artifacts/liteblob_windows_arm64/liteblob.exe | cut -d' ' -f1)
+          node -e '
+            const fs = require("fs");
+            const [version, sha256Amd64, sha256Arm64] = process.argv.slice(1);
+            const base = `https://github.com/partoska/liteblob/releases/download/v${version}`;
+            const file = "bucket/liteblob.json";
+            const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+            manifest.version = version;
+            manifest.architecture["64bit"].url = `${base}/liteblob_${version}_windows_amd64.exe#/liteblob.exe`;
+            manifest.architecture["64bit"].hash = sha256Amd64;
+            manifest.architecture["arm64"].url = `${base}/liteblob_${version}_windows_arm64.exe#/liteblob.exe`;
+            manifest.architecture["arm64"].hash = sha256Arm64;
+            fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+          ' "$VERSION" "$SHA256_AMD64" "$SHA256_ARM64"
+          cat bucket/liteblob.json
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "p6a-ops"
+          git config user.email "p6a-ops@users.noreply.github.com"
+          git add bucket/liteblob.json
+          if git diff --cached --quiet; then
+            echo "Manifest already up to date"
+            exit 0
+          fi
+          git commit -m "Update liteblob to ${GITHUB_REF_NAME}"
+          git push
+  # The container image, built natively on each architecture and joined into
+  # one multi-arch tag.
+  docker-build:
+    needs: [check-version, release]
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        run: |
+          set -euo pipefail
+          IMAGE=ghcr.io/partoska/liteblob
+          docker build --label org.opencontainers.image.version="$VERSION" \
+            -t "$IMAGE:$VERSION-${{ matrix.arch }}" .
+          docker push "$IMAGE:$VERSION-${{ matrix.arch }}"
+  docker-manifest:
+    needs: [check-version, docker-build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+    steps:
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Join the architectures
+        run: |
+          set -euo pipefail
+          IMAGE=ghcr.io/partoska/liteblob
+          MAJOR=${VERSION%%.*}
+          docker buildx imagetools create \
+            -t "$IMAGE:$VERSION" -t "$IMAGE:$MAJOR" -t "$IMAGE:latest" \
+            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"

@@ -1,0 +1,16 @@
+<!--
+  LiteBlob - Simple, streaming object storage.
+  Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+  Developed by Partoska Laboratory team, <https://lab.partoska.com>
+
+  GNU Affero General Public License 3.0 or later, see LICENSE.md.
+
+  Adds the bin directory of the MSI installation to the system PATH (the
+  NSIS installer asks instead); CM_CP_bin.liteblob.exe is the component
+  CPack generates for bin/liteblob.exe.
+-->
+<CPackWiXPatch>
+  <CPackWiXFragment Id="CM_CP_bin.liteblob.exe">
+    <Environment Id="LiteBlobPath" Name="PATH" Value="[INSTALL_ROOT]bin" Action="set" Part="last" Permanent="no" System="yes"/>
+  </CPackWiXFragment>
+</CPackWiXPatch>

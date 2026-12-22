@@ -1,0 +1,26 @@
+{
+  "name": "@partoska/liteblob-linux-x64",
+  "version": "2.0.0",
+  "description": "Linux x64 native binary for @partoska/liteblob.",
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "bin/",
+    "README.md",
+    "LICENSE.md",
+    "LICENSE-EXCEPTION.txt",
+    "LICENSE-bikini.txt"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/partoska/liteblob.git"
+  },
+  "license": "AGPL-3.0-or-later"
+}
