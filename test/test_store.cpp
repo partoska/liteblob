@@ -30,9 +30,11 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <barrier>
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <latch>
 #include <liteblob/liteblob.hpp>
@@ -1852,6 +1854,42 @@ LB_TEST (racing_put_starts_over)
   LB_REQUIRE (st->update_tags (ID, { { "b", "2" } }).ok ());
   LB_CHECK_EQ (st->head (ID).value ().tags.size (), 2u);
   LB_CHECK_EQ (sweep_all (*st).removed, 0u);
+}
+
+LB_TEST (first_writes_make_folders_together)
+{
+  // Each round, writers of different objects need the same new folders: one
+  // that another writer makes just now must not pass for a broken link.
+  auto st = open_store (fs_config (fresh_dir ()));
+  constexpr int WRITERS = 4;
+  constexpr int ROUNDS = 256;
+  std::atomic<int> failed{ 0 };
+  std::barrier sync (WRITERS);
+  std::vector<std::thread> writers;
+  for (int t = 0; t < WRITERS; ++t)
+    {
+      writers.emplace_back (
+          [&, t]
+            {
+              for (int i = 0; i < ROUNDS; ++i)
+                {
+                  std::string id = ID;
+                  id.front () = static_cast<char> ('0' + t);
+                  id.replace (32, 4, std::format ("{:02x}{:02x}", i, i));
+                  sync.arrive_and_wait ();
+                  auto up = st->put (id);
+                  if (!up || !up->write ("data") || !up->commit ())
+                    {
+                      ++failed;
+                    }
+                }
+            });
+    }
+  for (auto &w : writers)
+    {
+      w.join ();
+    }
+  LB_CHECK_EQ (failed.load (), 0);
 }
 
 LB_TEST (sweep_spares_uploads_in_progress)

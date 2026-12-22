@@ -441,6 +441,15 @@ confirm_missing (const fs::path &root, const fs::path &path,
             }
           if (!ec)
             {
+              // A link to nowhere, or another writer has made it just now:
+              // only the link still looks missing.
+              patiently (ec, [&] { s = fs::status (at, ec); });
+            }
+        }
+      if (s.type () == fs::file_type::not_found)
+        {
+          if (!ec || is_missing (ec))
+            {
               // A link to nowhere: an offline volume, perhaps.
               ec = std::make_error_code (std::errc::no_such_file_or_directory);
             }
