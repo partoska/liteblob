@@ -1,6 +1,6 @@
 {
   "name": "@partoska/liteblob-darwin",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "macOS (universal) native binary for @partoska/liteblob.",
   "os": [
     "darwin"

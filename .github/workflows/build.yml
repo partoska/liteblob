@@ -107,6 +107,28 @@ jobs:
         run: cmake --build build --parallel 4
       - name: Run tests
         run: ctest --test-dir build --output-on-failure
+  # Release flags, as packages have them; sanitizers do not run under QEMU.
+  build-linux-armhf:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Register QEMU handlers
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm
+      - name: Build the build image
+        run: docker build --platform linux/arm/v6 -t liteblob-armhf .github/armhf
+      - name: Build and test in Raspberry Pi OS (ARMv6)
+        run: |
+          docker run --rm --platform linux/arm/v6 -v "$PWD":/src -w /src \
+            liteblob-armhf bash -eu -o pipefail -c '
+              cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=ON
+              cmake --build build --parallel "$(nproc)"
+              ctest --test-dir build --output-on-failure
+            '
+      - name: Verify ARMv6 output
+        run: .github/scripts/check-armv6.sh build/src/cli/liteblob
   build-linux-docker:
     runs-on: ubuntu-24.04
     steps:
@@ -127,6 +149,12 @@ jobs:
           test "$(curl -fs -H 'Authorization: Bearer ci' "http://127.0.0.1:8081$id")" = hello
           docker stop lb
           test "$(docker inspect --format '{{.State.ExitCode}}' lb)" = 0
+      - name: Load the plugins
+        run: |
+          set -euo pipefail
+          for PLUGIN in s3 webdav; do
+            bash .github/scripts/check-image-plugin.sh liteblob:ci "$PLUGIN"
+          done
   build-macos:
     runs-on: macos-26
     steps:

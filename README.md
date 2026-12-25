@@ -4,7 +4,7 @@
 
 # LiteBlob
 
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/partoska/liteblob/releases/tag/v2.0.0)
+[![Version](https://img.shields.io/badge/version-2.0.1-blue.svg)](https://github.com/partoska/liteblob/releases/tag/v2.0.1)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20plugin%20exception-green.svg)](#license)
 [![Build](https://github.com/partoska/liteblob/actions/workflows/build.yml/badge.svg)](https://github.com/partoska/liteblob/actions/workflows/build.yml)
 [![npm](https://img.shields.io/npm/v/@partoska/liteblob.svg)](https://www.npmjs.com/package/@partoska/liteblob)
@@ -95,11 +95,11 @@ Without `--limit`, objects may have up to 1 MiB.
 
 ## Supported Platforms
 
-| OS      | Architectures                                |
-| ------- | -------------------------------------------- |
-| macOS   | Universal (Intel & Apple Silicon), macOS 13.3+ |
-| Linux   | amd64, arm64 (glibc 2.39+ for the binaries)  |
-| Windows | amd64, arm64                                 |
+| OS      | Architectures                                                |
+| ------- | ------------------------------------------------------------ |
+| macOS   | Universal (Intel & Apple Silicon), macOS 13.3+               |
+| Linux   | amd64, arm64, armhf (ARMv6+); glibc 2.39+ for the binaries   |
+| Windows | amd64, arm64                                                 |
 
 ## Installation
 
@@ -139,16 +139,37 @@ objects in the `/data` volume and runs as an unprivileged user. Settings are `LI
 arguments (`... ghcr.io/partoska/liteblob --limit 64M`). The commands need the same
 token: `LITEBLOB_TOKEN=change-me liteblob ls`.
 
+The image comes with the S3 and WebDAV [plugins](#plugins). Always set
+`LITEBLOB_STORE` and `LITEBLOB_META` with them, because the image presets
+both to folders in `/data`. A variable without a value, like `S3_SECRET_KEY`
+here, is taken from your environment:
+
+```bash
+docker run -d -p 127.0.0.1:8081:8081 -e LITEBLOB_TOKEN=change-me \
+  -e LITEBLOB_PLUGIN=s3 -e S3_REGION=eu-central-1 \
+  -e S3_ACCESS_KEY -e S3_SECRET_KEY \
+  -e LITEBLOB_STORE=photos/store -e LITEBLOB_META=photos/meta \
+  ghcr.io/partoska/liteblob
+docker run -d -p 127.0.0.1:8081:8081 -e LITEBLOB_TOKEN=change-me \
+  -e LITEBLOB_PLUGIN=webdav -e WEBDAV_URL=https://dav.example.com/blobs \
+  -e WEBDAV_USERNAME -e WEBDAV_PASSWORD \
+  -e LITEBLOB_STORE=store -e LITEBLOB_META=meta \
+  ghcr.io/partoska/liteblob
+```
+
 ### Packages and binaries
 
 Every [GitHub release](https://github.com/partoska/liteblob/releases) ships a
-macOS `.pkg` installer, Linux `.deb` and `.rpm` packages (amd64, arm64),
-Windows `_setup.exe` (amd64, arm64) and `.msi` (amd64) installers, `.tar.gz`
-and `.zip` archives, bare binaries, and a `SHA256SUMS` file. The packages
-also hold `libliteblob` with its headers, pkg-config file and CMake package.
+macOS `.pkg` installer, Linux `.deb` (amd64, arm64, armhf) and `.rpm` (amd64,
+arm64) packages, Windows `_setup.exe` (amd64, arm64) and `.msi` (amd64)
+installers, `.tar.gz` and `.zip` archives, bare binaries, and a `SHA256SUMS`
+file. The packages also hold `libliteblob` with its headers, pkg-config file
+and CMake package.
 
 ```bash
 sudo apt install ./liteblob_<version>_linux_amd64.deb
+# Raspberry Pi with 32-bit Raspberry Pi OS (every model, Pi Zero included)
+sudo apt install ./liteblob_<version>_linux_armhf.deb
 ```
 
 ### Build from source
@@ -610,9 +631,9 @@ Plugins store objects elsewhere than in local files. The
 [S3 plugin](https://github.com/partoska/liteblob-s3) puts them in Amazon S3 or
 any S3-compatible object storage, the
 [WebDAV plugin](https://github.com/partoska/liteblob-webdav) on any WebDAV
-server, from a NAS to a cloud drive. They do not come with LiteBlob: each is
-built and installed from its own repository. Clients notice no difference,
-they talk to the LiteBlob server as always:
+server, from a NAS to a cloud drive. The [container image](#container-amd64-arm64)
+has both; otherwise, install them from their own repositories. Clients notice
+no difference, they talk to the LiteBlob server as always:
 
 ```bash
 liteblob serve --plugin s3 -o region=eu-central-1 \

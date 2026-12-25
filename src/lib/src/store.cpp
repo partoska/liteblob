@@ -1186,6 +1186,13 @@ download::read_all ()
       return *_impl->failure;
     }
   std::string out;
+  // Only where addresses have 32 bits can an object be larger.
+  if (remaining () > out.max_size ())
+    {
+      return fail (errc::too_large, "object " + _impl->info.id + ": "
+                                        + std::to_string (remaining ())
+                                        + " bytes do not fit into memory");
+    }
   out.resize (static_cast<std::size_t> (remaining ()));
   std::size_t pos = 0;
   while (pos < out.size ())

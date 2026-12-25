@@ -1,0 +1,126 @@
+#
+# LiteBlob - Simple, streaming object storage.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Developed by Partoska Laboratory team, <https://lab.partoska.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# You can contact the author(s) via email at ask <at> partoska.com.
+#
+#
+
+# Builds the container image of a release and pushes it to ghcr.io with
+# GITHUB_TOKEN. The release workflow calls it. Run it by hand to rebuild the
+# image of the latest release, for example after a security fix in Debian or
+# in a plugin: gh workflow run image.yml -R partoska/liteblob
+
+name: Image
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      s3_plugin:
+        description: Tag of the S3 plugin (empty - as in the Dockerfile)
+        type: string
+      webdav_plugin:
+        description: Tag of the WebDAV plugin (empty - as in the Dockerfile)
+        type: string
+permissions:
+  contents: read
+jobs:
+  docker-version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Choose the release
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VERSION" ]; then
+            TAG=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+            VERSION=${TAG#v}
+          fi
+          echo "version=${VERSION}" | tee -a "$GITHUB_OUTPUT"
+  # Built natively on each architecture and joined into one multi-arch tag.
+  docker-build:
+    needs: [docker-version]
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.docker-version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/v${{ needs.docker-version.outputs.version }}
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        env:
+          S3_PLUGIN: ${{ inputs.s3_plugin }}
+          WEBDAV_PLUGIN: ${{ inputs.webdav_plugin }}
+        run: |
+          set -euo pipefail
+          IMAGE=ghcr.io/partoska/liteblob
+          ARGS=()
+          if [ -n "$S3_PLUGIN" ]; then
+            ARGS+=(--build-arg "S3_PLUGIN=$S3_PLUGIN")
+          fi
+          if [ -n "$WEBDAV_PLUGIN" ]; then
+            ARGS+=(--build-arg "WEBDAV_PLUGIN=$WEBDAV_PLUGIN")
+          fi
+          docker build --label org.opencontainers.image.version="$VERSION" \
+            "${ARGS[@]}" -t "$IMAGE:$VERSION-${{ matrix.arch }}" .
+          for PLUGIN in s3 webdav; do
+            bash .github/scripts/check-image-plugin.sh \
+              "$IMAGE:$VERSION-${{ matrix.arch }}" "$PLUGIN"
+          done
+          docker push "$IMAGE:$VERSION-${{ matrix.arch }}"
+  docker-manifest:
+    needs: [docker-version, docker-build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.docker-version.outputs.version }}
+    steps:
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Join the architectures
+        run: |
+          set -euo pipefail
+          IMAGE=ghcr.io/partoska/liteblob
+          MAJOR=${VERSION%%.*}
+          docker buildx imagetools create \
+            -t "$IMAGE:$VERSION" -t "$IMAGE:$MAJOR" -t "$IMAGE:latest" \
+            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"

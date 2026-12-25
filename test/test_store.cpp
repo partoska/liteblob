@@ -697,6 +697,52 @@ LB_TEST (fs_body_cut_short_deletes_nothing)
   LB_CHECK_EQ (read_object (*st, ID), "new");
 }
 
+#ifndef _WIN32 // There the file would really take up the space.
+LB_TEST (fs_bodies_over_4_gib)
+{
+  // Sizes and offsets that 32 bits do not hold. The body is a sparse file,
+  // grown behind the store's back.
+  constexpr std::uint64_t SIZE = (5ull << 30) + 3;
+  const fs::path dir = fresh_dir ();
+  auto cfg = fs_config (dir);
+  cfg.cache = 0;
+  auto st = open_store (cfg);
+  put_object (*st, ID, "abc");
+  const fs::path body = bodies_in (dir / "store" / "3f" / "a1").at (0);
+  fs::resize_file (body, SIZE - 3);
+  {
+    std::ofstream out (body, std::ios::binary | std::ios::app);
+    out << "end";
+  }
+  LB_REQUIRE_EQ (fs::file_size (body), SIZE);
+  const fs::path meta = dir / "meta" / "3f" / "a1" / (ID + ".ini");
+  std::string text = read_file (meta);
+  const std::size_t at = text.find ("size");
+  LB_REQUIRE (at != std::string::npos);
+  const std::size_t digit = text.find ('3', at);
+  LB_REQUIRE (digit != std::string::npos);
+  text.replace (digit, 1, std::to_string (SIZE));
+  write_file (meta, text);
+
+  auto info = st->head (ID);
+  LB_REQUIRE (info.ok ());
+  LB_CHECK_EQ (info->size, SIZE);
+  auto tail = st->get (ID, SIZE - 5);
+  LB_REQUIRE (tail.ok ());
+  LB_CHECK_EQ (tail->read_all ().value (), std::string ("\0\0end", 5));
+  auto head = st->get (ID, 0, 4);
+  LB_REQUIRE (head.ok ());
+  LB_CHECK_EQ (head->read_all ().value (), std::string ("abc\0", 4));
+  if (sizeof (std::size_t) < 8)
+    {
+      // Refused, not cut short.
+      auto whole = st->get (ID);
+      LB_REQUIRE (whole.ok ());
+      LB_CHECK_EQ (whole->read_all ().code (), errc::too_large);
+    }
+}
+#endif
+
 LB_TEST (fs_bodies_of_another_size_are_found_everywhere)
 {
   // No older version around, and a cache that must not learn of it.

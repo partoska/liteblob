@@ -4,7 +4,7 @@ description: Run and use LiteBlob, a small streaming object storage server, with
 license: AGPL-3.0-or-later
 metadata:
   author: Partoska Laboratory
-  version: "2.0.0"
+  version: "2.0.2"
 ---
 
 # LiteBlob (liteblob)
@@ -60,6 +60,21 @@ docker run -d --name liteblob -p 127.0.0.1:8081:8081 -v liteblob:/data \
 
 `-p 127.0.0.1:8081:8081` keeps the server to this machine; with `-p 8081:8081` other machines reach it, too: then choose a real token and put a TLS proxy in front. The image keeps objects in the `/data` volume, runs as an unprivileged user and has a health check. Settings are `LITEBLOB_*` variables or arguments after the image name (`... ghcr.io/partoska/liteblob --limit 1G`).
 
+The image also has the S3 and WebDAV storage plugins, which need no volume. Always set `LITEBLOB_STORE` and `LITEBLOB_META` with them: the image presets both to folders in `/data`, which the plugins refuse. Pass credentials as variables without a value, so that they come from the environment and not from the command line:
+
+```bash
+docker run -d -p 127.0.0.1:8081:8081 -e LITEBLOB_TOKEN=change-me \
+  -e LITEBLOB_PLUGIN=s3 -e S3_REGION=eu-central-1 \
+  -e S3_ACCESS_KEY -e S3_SECRET_KEY \
+  -e LITEBLOB_STORE=photos/store -e LITEBLOB_META=photos/meta \
+  ghcr.io/partoska/liteblob
+docker run -d -p 127.0.0.1:8081:8081 -e LITEBLOB_TOKEN=change-me \
+  -e LITEBLOB_PLUGIN=webdav -e WEBDAV_URL=https://dav.example.com/blobs \
+  -e WEBDAV_USERNAME -e WEBDAV_PASSWORD \
+  -e LITEBLOB_STORE=store -e LITEBLOB_META=meta \
+  ghcr.io/partoska/liteblob
+```
+
 #### Option C: Platform-specific binary from GitHub Releases
 
 Download the latest release from GitHub:
@@ -79,12 +94,13 @@ Select the asset from `assets[].name`, use its `browser_download_url`, and verif
 | macOS | `liteblob_<version>_darwin_universal.pkg` | `liteblob_<version>_darwin_universal.tar.gz` or bare `liteblob_<version>_darwin_universal` |
 | Debian/Ubuntu amd64 | `liteblob_<version>_linux_amd64.deb` | `liteblob_<version>_linux_amd64.tar.gz` or bare `liteblob_<version>_linux_amd64` |
 | Debian/Ubuntu arm64 | `liteblob_<version>_linux_arm64.deb` | `liteblob_<version>_linux_arm64.tar.gz` or bare `liteblob_<version>_linux_arm64` |
+| Debian/Raspberry Pi OS armhf | `liteblob_<version>_linux_armhf.deb` | `liteblob_<version>_linux_armhf.tar.gz` or bare `liteblob_<version>_linux_armhf` |
 | Fedora/RHEL amd64 | `liteblob_<version>_linux_amd64.rpm` | `liteblob_<version>_linux_amd64.tar.gz` or bare `liteblob_<version>_linux_amd64` |
 | Fedora/RHEL arm64 | `liteblob_<version>_linux_arm64.rpm` | `liteblob_<version>_linux_arm64.tar.gz` or bare `liteblob_<version>_linux_arm64` |
 | Windows x64 | `liteblob_<version>_windows_amd64_setup.exe` or `.msi` | `liteblob_<version>_windows_amd64.zip` or bare `liteblob_<version>_windows_amd64.exe` |
 | Windows arm64 | `liteblob_<version>_windows_arm64_setup.exe` | `liteblob_<version>_windows_arm64.zip` or bare `liteblob_<version>_windows_arm64.exe` |
 
-Use `uname -s` for OS and `uname -m` for CPU architecture. Map `x86_64` to `amd64`; map `aarch64` or `arm64` to `arm64`. On Linux, inspect `/etc/os-release` to choose `.deb` for Debian/Ubuntu-family systems and `.rpm` for Fedora/RHEL-family systems. On Windows, `$env:PROCESSOR_ARCHITECTURE` is `AMD64` or `ARM64`. The Linux binaries need glibc 2.39 or newer (Ubuntu 24.04, Debian 13); on older systems use the container image.
+Use `uname -s` for OS and `uname -m` for CPU architecture. Map `x86_64` to `amd64`; map `aarch64` or `arm64` to `arm64`; map `armv6l` or `armv7l` to `armhf`. A Raspberry Pi with a 64-bit kernel may still run a 32-bit system: there `dpkg --print-architecture` tells. On Linux, inspect `/etc/os-release` to choose `.deb` for Debian/Ubuntu-family systems and `.rpm` for Fedora/RHEL-family systems. On Windows, `$env:PROCESSOR_ARCHITECTURE` is `AMD64` or `ARM64`. The Linux binaries need glibc 2.39 or newer (Ubuntu 24.04, Debian 13); on older systems use the container image.
 
 #### Install examples
 

@@ -1,6 +1,6 @@
 {
   "name": "@partoska/liteblob-win32-x64",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Windows x64 native binary for @partoska/liteblob.",
   "os": [
     "win32"

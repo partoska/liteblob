@@ -96,6 +96,43 @@ jobs:
           name: packages_linux_${{ matrix.arch }}
           path: dist/
           retention-days: 7
+  build-linux-armhf:
+    needs: [check-version]
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Register QEMU handlers
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm
+      - name: Build the build image
+        run: docker build --platform linux/arm/v6 -t liteblob-armhf .github/armhf
+      - name: Build, test and package in Raspberry Pi OS (ARMv6)
+        run: |
+          docker run --rm --platform linux/arm/v6 -v "$PWD":/src -w /src \
+            -e LINUX_LDFLAGS liteblob-armhf bash -eu -o pipefail -c '
+              cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=ON \
+                -DCMAKE_EXE_LINKER_FLAGS="$LINUX_LDFLAGS"
+              cmake --build build --parallel "$(nproc)"
+              ctest --test-dir build --output-on-failure
+              cpack --config build/CPackConfig.cmake -G "DEB;TGZ"
+              chown -R '"$(id -u):$(id -g)"' build dist
+            '
+      - name: Verify ARMv6 output
+        run: .github/scripts/check-armv6.sh build/src/cli/liteblob
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: liteblob_linux_armhf
+          path: build/src/cli/liteblob
+          retention-days: 7
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages_linux_armhf
+          path: dist/
+          retention-days: 7
   build-macos:
     needs: [check-version]
     runs-on: macos-26
@@ -247,6 +284,7 @@ jobs:
       [
         check-version,
         build-linux,
+        build-linux-armhf,
         build-macos,
         build-windows-amd64,
         build-windows-arm64,
@@ -271,6 +309,7 @@ jobs:
           mkdir -p release
           cp artifacts/liteblob_linux_amd64/liteblob release/liteblob_${VERSION}_linux_amd64
           cp artifacts/liteblob_linux_arm64/liteblob release/liteblob_${VERSION}_linux_arm64
+          cp artifacts/liteblob_linux_armhf/liteblob release/liteblob_${VERSION}_linux_armhf
           cp artifacts/liteblob_darwin_universal/liteblob release/liteblob_${VERSION}_darwin_universal
           cp artifacts/liteblob_windows_amd64/liteblob.exe release/liteblob_${VERSION}_windows_amd64.exe
           cp artifacts/liteblob_windows_arm64/liteblob.exe release/liteblob_${VERSION}_windows_arm64.exe
@@ -444,52 +483,12 @@ jobs:
           fi
           git commit -m "Update liteblob to ${GITHUB_REF_NAME}"
           git push
-  # The container image, built natively on each architecture and joined into
-  # one multi-arch tag.
-  docker-build:
+  # The container image. The same workflow rebuilds it by hand.
+  docker:
     needs: [check-version, release]
-    strategy:
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            arch: amd64
-          - runner: ubuntu-24.04-arm
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
-    env:
-      VERSION: ${{ needs.check-version.outputs.version }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-      - name: Log in to ghcr.io
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Build and push
-        run: |
-          set -euo pipefail
-          IMAGE=ghcr.io/partoska/liteblob
-          docker build --label org.opencontainers.image.version="$VERSION" \
-            -t "$IMAGE:$VERSION-${{ matrix.arch }}" .
-          docker push "$IMAGE:$VERSION-${{ matrix.arch }}"
-  docker-manifest:
-    needs: [check-version, docker-build]
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      packages: write
-    env:
-      VERSION: ${{ needs.check-version.outputs.version }}
-    steps:
-      - name: Log in to ghcr.io
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - name: Join the architectures
-        run: |
-          set -euo pipefail
-          IMAGE=ghcr.io/partoska/liteblob
-          MAJOR=${VERSION%%.*}
-          docker buildx imagetools create \
-            -t "$IMAGE:$VERSION" -t "$IMAGE:$MAJOR" -t "$IMAGE:latest" \
-            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
-          docker buildx imagetools inspect "$IMAGE:$VERSION"
+    uses: ./.github/workflows/image.yml
+    with:
+      version: ${{ needs.check-version.outputs.version }}

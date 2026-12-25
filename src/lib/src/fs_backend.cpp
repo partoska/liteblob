@@ -50,6 +50,12 @@
 //
 // Options: depth=0|1|2, fsync=true|false, readonly=true|false.
 
+// 64-bit file offsets on 32-bit Linux, too, where files over 2 GiB cannot
+// even be opened otherwise. It has to come before every header.
+#if defined(__linux__) && !defined(_FILE_OFFSET_BITS)
+#define _FILE_OFFSET_BITS 64
+#endif
+
 #include <algorithm>
 #include <bikini.h>
 #include <cctype>
@@ -107,6 +113,9 @@ namespace
 {
 
 namespace fs = std::filesystem;
+#ifndef _WIN32
+static_assert (sizeof (off_t) == 8, "large files need 64-bit offsets");
+#endif
 using liteblob::sdk::bytes;
 using liteblob::sdk::status;
 
