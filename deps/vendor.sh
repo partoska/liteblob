@@ -62,6 +62,7 @@ usage() {
 library() {
   case "$1" in
     bikini) URL=https://github.com/partoska/bikini FROM=bk ;;
+    jasoni) URL=https://github.com/partoska/jasoni FROM=jn ;;
     *) die "unknown library '$1'" ;;
   esac
 }

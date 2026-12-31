@@ -103,6 +103,18 @@ target_compile_options(liteblob_big PRIVATE ${PL_WARNINGS})
 target_link_libraries(liteblob_big PRIVATE liteblob)
 add_test(NAME big COMMAND liteblob_big)
 
+# Arguments, variables and paths are UTF-8 on every system: the tool finds a
+# config file and a store whose names no code page of Windows can spell.
+if(WITH_CLI)
+    set(utf8_dir "${CMAKE_CURRENT_BINARY_DIR}/Žluťoučký Ω 日本")
+    file(MAKE_DIRECTORY "${utf8_dir}/store" "${utf8_dir}/meta")
+    file(WRITE "${utf8_dir}/liteblob.ini" "[liteblob]\nstore = ${utf8_dir}/store\n")
+    add_test(NAME utf8 COMMAND liteblob-cli gc --dry-run
+             --config "${utf8_dir}/liteblob.ini")
+    set_tests_properties(utf8 PROPERTIES
+        ENVIRONMENT "LITEBLOB_META=${utf8_dir}/meta")
+endif()
+
 # The command line tool end to end (needs bash).
 if(WITH_CLI AND NOT WIN32)
     add_test(NAME cli COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/test_cli.sh"

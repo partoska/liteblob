@@ -4,7 +4,7 @@
 
 # LiteBlob
 
-[![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)](https://github.com/partoska/liteblob/releases/tag/v2.1.0)
+[![Version](https://img.shields.io/badge/version-2.1.1-blue.svg)](https://github.com/partoska/liteblob/releases/tag/v2.1.1)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20plugin%20exception-green.svg)](#license)
 [![Build](https://github.com/partoska/liteblob/actions/workflows/build.yml/badge.svg)](https://github.com/partoska/liteblob/actions/workflows/build.yml)
 [![npm](https://img.shields.io/npm/v/@partoska/liteblob.svg)](https://www.npmjs.com/package/@partoska/liteblob)
@@ -100,6 +100,9 @@ Without `--limit`, objects may have up to 1 MiB.
 | macOS   | Universal (Intel & Apple Silicon), macOS 13.3+               |
 | Linux   | amd64, arm64, armhf (ARMv6+); glibc 2.39+ for the binaries   |
 | Windows | amd64, arm64                                                 |
+
+On Windows, names beyond the code page of the system, such as `žluť 日本`, need
+Windows 10 version 1903 or later.
 
 ## Installation
 

@@ -33,7 +33,7 @@
 #define LB_VERSION_MINOR 1
 
 /** Patch version. */
-#define LB_VERSION_PATCH 0
+#define LB_VERSION_PATCH 1
 
 /** The value of a macro as a string. */
 #define LB_XSTR(s) LB_STR (s)

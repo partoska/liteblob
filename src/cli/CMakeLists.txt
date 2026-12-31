@@ -47,6 +47,13 @@ target_link_libraries(liteblob-cli PRIVATE liteblob)
 
 if(WIN32)
     set(PL_ICON "${PROJECT_SOURCE_DIR}/assets/installer/liteblob.ico")
+    # UTF-8 as the code page. MSVC merges the manifest with its own, MinGW
+    # takes it from the resources (24 is RT_MANIFEST).
+    if(MSVC)
+        target_sources(liteblob-cli PRIVATE src/liteblob.manifest)
+    else()
+        set(PL_MANIFEST "1 24 \"${CMAKE_CURRENT_SOURCE_DIR}/src/liteblob.manifest\"")
+    endif()
     configure_file(src/liteblob.rc.in "${CMAKE_CURRENT_BINARY_DIR}/liteblob.rc" @ONLY)
     target_sources(liteblob-cli PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/liteblob.rc")
 endif()
