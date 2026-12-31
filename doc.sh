@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # LiteBlob - Simple, streaming object storage.
-# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
 # Developed by Partoska Laboratory team, <https://lab.partoska.com>
 #
 # This program is free software: you can redistribute it and/or modify
@@ -38,7 +38,7 @@ esac
 
 command -v doxygen >/dev/null || { echo "doc.sh: doxygen is not installed" >&2; exit 1; }
 
-VERSION=$(sed -n 's/^project(liteblob VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+VERSION=$(sed -n 's/^#define LB_VERSION_[MP][A-Z]* \([0-9]*\).*/\1/p' src/lib/inc/liteblob/version.hpp | paste -sd. -)
 OUT=docs
 [ "$CHECK" -eq 1 ] && OUT=$(mktemp -d)
 WARNINGS=$( (cat Doxyfile; echo "PROJECT_NUMBER = $VERSION"; echo "OUTPUT_DIRECTORY = $OUT") | doxygen - 2>&1 >/dev/null || true)

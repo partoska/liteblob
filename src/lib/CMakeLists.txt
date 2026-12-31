@@ -1,6 +1,6 @@
 #
 # LiteBlob - Simple, streaming object storage.
-# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
 # Developed by Partoska Laboratory team, <https://lab.partoska.com>
 #
 # This program is free software: you can redistribute it and/or modify
@@ -22,9 +22,6 @@
 # libliteblob: the HTTP server, the plugin interface and the plugin loader.
 # Static; the liteblob tool, the tests and embedding programs link it.
 
-configure_file(inc/liteblob/version.hpp.in
-    "${CMAKE_CURRENT_BINARY_DIR}/inc/liteblob/version.hpp" @ONLY)
-
 set(PL_LIB_HEADERS
     inc/liteblob/client.hpp
     inc/liteblob/config.hpp
@@ -37,7 +34,7 @@ set(PL_LIB_HEADERS
     inc/liteblob/server.hpp
     inc/liteblob/store.hpp
     inc/liteblob/util.hpp
-    "${CMAKE_CURRENT_BINARY_DIR}/inc/liteblob/version.hpp")
+    inc/liteblob/version.hpp)
 
 add_library(liteblob STATIC
     ${PL_LIB_HEADERS}
@@ -70,10 +67,11 @@ add_library(LiteBlob::liteblob ALIAS liteblob)
 
 target_include_directories(liteblob PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/inc>"
-    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/inc>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_include_directories(liteblob PRIVATE
     $<TARGET_PROPERTY:liteblob_bikini,INTERFACE_INCLUDE_DIRECTORIES>)
+target_compile_options(liteblob PRIVATE
+    $<TARGET_PROPERTY:liteblob_bikini,INTERFACE_COMPILE_OPTIONS>)
 # The public headers need C++20; programs that link the library get it.
 target_compile_features(liteblob PUBLIC cxx_std_20)
 target_compile_options(liteblob PRIVATE ${PL_WARNINGS})
@@ -88,7 +86,6 @@ add_library(liteblob_plugin INTERFACE)
 add_library(LiteBlob::plugin ALIAS liteblob_plugin)
 target_include_directories(liteblob_plugin INTERFACE
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/inc>"
-    "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/inc>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_compile_features(liteblob_plugin INTERFACE cxx_std_20)
 set_target_properties(liteblob_plugin PROPERTIES EXPORT_NAME plugin)

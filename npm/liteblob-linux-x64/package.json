@@ -1,6 +1,6 @@
 {
   "name": "@partoska/liteblob-linux-x64",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Linux x64 native binary for @partoska/liteblob.",
   "os": [
     "linux"

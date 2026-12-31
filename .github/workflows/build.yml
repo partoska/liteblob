@@ -1,6 +1,6 @@
 #
 # LiteBlob - Simple, streaming object storage.
-# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
 # Developed by Partoska Laboratory team, <https://lab.partoska.com>
 #
 # This program is free software: you can redistribute it and/or modify
@@ -33,6 +33,13 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  check-deps:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Compare deps/ with the releases
+        run: deps/vendor.sh check
   build-linux-amd64:
     runs-on: ubuntu-24.04
     steps:
@@ -288,7 +295,7 @@ jobs:
       - name: Verify versions
         run: |
           set -euo pipefail
-          VERSION=$(sed -n 's/^project(liteblob VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          VERSION=$(sed -n 's/^#define LB_VERSION_[MP][A-Z]* \([0-9]*\).*/\1/p' src/lib/inc/liteblob/version.hpp | paste -sd. -)
           node .github/scripts/npm-version.js verify "$VERSION"
       - name: Dry-run pack all npm packages
         run: |

@@ -1,6 +1,6 @@
 {
   "name": "@partoska/liteblob",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Simple, streaming object storage: store files by UUID over HTTP.",
   "bin": {
     "liteblob": "bin/liteblob.js"
@@ -13,11 +13,11 @@
     "LICENSE-bikini.txt"
   ],
   "optionalDependencies": {
-    "@partoska/liteblob-darwin": "2.0.1",
-    "@partoska/liteblob-linux-x64": "2.0.1",
-    "@partoska/liteblob-linux-arm64": "2.0.1",
-    "@partoska/liteblob-win32-x64": "2.0.1",
-    "@partoska/liteblob-win32-arm64": "2.0.1"
+    "@partoska/liteblob-darwin": "2.1.0",
+    "@partoska/liteblob-linux-x64": "2.1.0",
+    "@partoska/liteblob-linux-arm64": "2.1.0",
+    "@partoska/liteblob-win32-x64": "2.1.0",
+    "@partoska/liteblob-win32-arm64": "2.1.0"
   },
   "engines": {
     "node": ">=18"

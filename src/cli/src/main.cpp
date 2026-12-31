@@ -1,6 +1,6 @@
 /*
  * LiteBlob - Simple, streaming object storage.
- * Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+ * Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
  * Developed by Partoska Laboratory team, <https://lab.partoska.com>
  *
  * This program is free software: you can redistribute it and/or modify
@@ -50,9 +50,13 @@ const std::vector<std::pair<const char *, std::vector<const command *>>> GROUPS
 std::string
 general_help ()
 {
-  std::string text
-      = "LiteBlob " LB_VERSION " - simple, streaming object storage.\n\n"
-        "Usage: liteblob <command> [options] [arguments]\n";
+  std::string text;
+  for (const char *line : cli::LOGO)
+    {
+      text += std::string (line) + "\n";
+    }
+  text += "Simple, streaming object storage.\n\n"
+          "Usage: liteblob <command> [options] [arguments]\n";
   for (const auto &[group, cmds] : GROUPS)
     {
       text += std::string ("\n") + group + ":\n";

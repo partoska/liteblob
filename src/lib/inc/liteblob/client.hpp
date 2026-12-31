@@ -1,6 +1,6 @@
 /*
  * LiteBlob - Simple, streaming object storage.
- * Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+ * Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
  * Developed by Partoska Laboratory team, <https://lab.partoska.com>
  *
  * This program is free software: you can redistribute it and/or modify

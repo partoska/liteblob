@@ -4,7 +4,7 @@
 
 # LiteBlob
 
-[![Version](https://img.shields.io/badge/version-2.0.1-blue.svg)](https://github.com/partoska/liteblob/releases/tag/v2.0.1)
+[![Version](https://img.shields.io/badge/version-2.1.0-blue.svg)](https://github.com/partoska/liteblob/releases/tag/v2.1.0)
 [![License](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20plugin%20exception-green.svg)](#license)
 [![Build](https://github.com/partoska/liteblob/actions/workflows/build.yml/badge.svg)](https://github.com/partoska/liteblob/actions/workflows/build.yml)
 [![npm](https://img.shields.io/npm/v/@partoska/liteblob.svg)](https://www.npmjs.com/package/@partoska/liteblob)
@@ -110,6 +110,15 @@ brew install partoska/tap/liteblob
 ```
 
 To keep a server running: `brew services start liteblob`.
+
+### APT (Debian 13+, Ubuntu 24.04+, amd64/arm64/armhf)
+
+```bash
+curl -fsSL https://partoska.github.io/apt/setup.sh | sudo sh
+sudo apt install liteblob
+# Optional: the S3 and WebDAV storage plugins
+sudo apt install liteblob-s3 liteblob-webdav
+```
 
 ### Scoop (Windows)
 
@@ -632,8 +641,9 @@ Plugins store objects elsewhere than in local files. The
 any S3-compatible object storage, the
 [WebDAV plugin](https://github.com/partoska/liteblob-webdav) on any WebDAV
 server, from a NAS to a cloud drive. The [container image](#container-amd64-arm64)
-has both; otherwise, install them from their own repositories. Clients notice
-no difference, they talk to the LiteBlob server as always:
+has both, and [APT](#apt-debian-13-ubuntu-2404-amd64arm64armhf) installs them as
+packages; otherwise, get them from their own repositories. Clients notice no
+difference, they talk to the LiteBlob server as always:
 
 ```bash
 liteblob serve --plugin s3 -o region=eu-central-1 \
@@ -796,6 +806,11 @@ test/           unit, store (plugin conformance), HTTP, client, large-object
 cpack/ npm/ assets/ img/   packaging, installers and icons
 ```
 
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). To report a
+security issue, follow [SECURITY.md](SECURITY.md).
+
 ## License
 
 GNU Affero General Public License v3.0 or later; see [LICENSE.md](LICENSE.md).
@@ -809,12 +824,15 @@ kit) may be licensed under any terms, open or proprietary, and LiteBlob may
 run with it loaded. Programs that embed libliteblob otherwise stay under the
 AGPL.
 
-Bikini in `deps/bikini` is MIT licensed. Contributions are welcome under the
-same terms; see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities as
-described in [SECURITY.md](SECURITY.md).
+Bikini in `deps/bikini` is MIT licensed. Contributions are accepted under the
+same terms as LiteBlob.
 
-Project website: <https://lab.partoska.com/liteblob>.
+## Contact
 
-Copyright (C) 2024-2026 Fabrika Charvat s.r.o. Developed by the
-[Partoska Laboratory](https://lab.partoska.com) team. Contact: ask &lt;at&gt;
-partoska.com.
+Project website: <https://lab.partoska.com/liteblob>. You can contact the
+author(s) via email at ask &lt;at&gt; partoska.com.
+
+## Copyright
+
+Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
+Developed by Partoska Laboratory team, &lt;<https://lab.partoska.com>&gt;

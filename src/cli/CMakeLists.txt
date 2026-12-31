@@ -1,6 +1,6 @@
 #
 # LiteBlob - Simple, streaming object storage.
-# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
 # Developed by Partoska Laboratory team, <https://lab.partoska.com>
 #
 # This program is free software: you can redistribute it and/or modify
@@ -40,7 +40,9 @@ target_compile_options(liteblob-cli PRIVATE ${PL_WARNINGS})
 # library it is built with.
 target_include_directories(liteblob-cli PRIVATE
     "${PROJECT_SOURCE_DIR}/src/lib/src"
-    "${PROJECT_SOURCE_DIR}/deps/bikini/inc")
+    $<TARGET_PROPERTY:liteblob_bikini,INTERFACE_INCLUDE_DIRECTORIES>)
+target_compile_options(liteblob-cli PRIVATE
+    $<TARGET_PROPERTY:liteblob_bikini,INTERFACE_COMPILE_OPTIONS>)
 target_link_libraries(liteblob-cli PRIVATE liteblob)
 
 if(WIN32)

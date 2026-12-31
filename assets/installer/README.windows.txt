@@ -2,8 +2,9 @@ LiteBlob (liteblob)
 
 Installed files:
   bin\liteblob.exe                 The liteblob command-line tool.
-  lib\libliteblob.a                The library, with its pkg-config file
-                                   and CMake package (find_package(LiteBlob)).
+  lib\libliteblob.a                The library for MinGW-w64, with its
+                                   pkg-config file and CMake package
+                                   (find_package(LiteBlob)).
   include\liteblob\                The library headers and plugin SDK.
 
 Quick start:

@@ -74,7 +74,7 @@ compare `liteblob bench` against a Release server before and after.
 
 ## Code Style
 
-- **Standard**: C++20, no compiler extensions; the vendored bikini in `deps/` is C99 and is never edited here.
+- **Standard**: C++20, no compiler extensions; the copy of Bikini in `deps/` is C99 and is never edited here: change it in its repository, then run `deps/vendor.sh update bikini <version>`. CI runs `deps/vendor.sh check`.
 - **Formatter**: `clang-format` (GNU style with braces on every block — run it before committing; `deps/` is skipped).
 - **Naming**: `snake_case` for types, functions and variables, `_member` for private members, `UPPER_CASE` for macros and constants, `LB_` / `LITEBLOB_` prefixes for public macros.
 - **Errors**: library calls return `liteblob::result<T>`; exceptions stay inside (and never cross the plugin ABI).

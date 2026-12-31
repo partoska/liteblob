@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # LiteBlob - Simple, streaming object storage.
-# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
 # Developed by Partoska Laboratory team, <https://lab.partoska.com>
 #
 # This program is free software: you can redistribute it and/or modify it
@@ -134,8 +134,13 @@ EOF
 
 expect "help" 0 "$LB" --help
 contains "help lists commands" "$OUT" "adopt"
+contains "help shows the logo" "$OUT" "/____/_/"
+contains "help shows the version" "$OUT" "LiteBlob v"
+contains "help shows the license" "$OUT" "Licensed under the GNU AGPL"
 expect "version" 0 "$LB" --version
 contains "version text" "$OUT" "liteblob "
+expect "short version" 0 "$LB" -V
+contains "short version text" "$OUT" "liteblob "
 expect "command help" 0 "$LB" put --help
 contains "command help shows variables" "$OUT" "[LITEBLOB_URL]"
 expect "help command" 0 "$LB" help adopt

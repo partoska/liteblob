@@ -1,6 +1,6 @@
 /*
  * LiteBlob - Simple, streaming object storage.
- * Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+ * Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
  * Developed by Partoska Laboratory team, <https://lab.partoska.com>
  *
  * This program is free software: you can redistribute it and/or modify
@@ -39,23 +39,6 @@ namespace cli
 namespace
 {
 
-void
-print_logo (const liteblob::log_sink &log)
-{
-  for (const char *line :
-       { "", "   __   _ __      ___  __     __ ",
-         "  / /  (_) /____ / _ )/ /__  / / ",
-         " / /__/ / __/ -_) _  / / _ \\/ _ \\",
-         "/____/_/\\__/\\__/____/_/\\___/_.__/", "",
-         "LiteBlob v" LB_VERSION ", <https://lab.partoska.com/liteblob>",
-         "Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.",
-         "", "Licensed under the GNU Affero General Public License v3.0:",
-         "https://www.gnu.org/licenses/agpl-3.0.html", "" })
-    {
-      log (liteblob::log_level::info, line);
-    }
-}
-
 int
 run_serve (const parsed &p)
 {
@@ -72,7 +55,10 @@ run_serve (const parsed &p)
 #else
   cfg.log = liteblob::stdio_log ();
 #endif
-  print_logo (cfg.log);
+  for (const char *line : LOGO)
+    {
+      cfg.log (liteblob::log_level::info, line);
+    }
   try
     {
       auto st = liteblob::store::open (cfg);
@@ -102,6 +88,19 @@ run_serve (const parsed &p)
 }
 
 } // namespace
+
+const std::vector<const char *> LOGO{
+  "",
+  "   __   _ __      ___  __     __",
+  "  / /  (_) /____ / _ )/ /__  / /",
+  " / /__/ / __/ -_) _  / / _ \\/ _ \\",
+  "/____/_/\\__/\\__/____/_/\\___/_.__/",
+  "",
+  "LiteBlob v" LB_VERSION ", <https://lab.partoska.com/liteblob>",
+  "Copyright (C) 2024-2026 Fabrika Charvat s.r.o.",
+  "Licensed under the GNU AGPL v3.0 or later.",
+  "",
+};
 
 const command SERVE{
   "serve",

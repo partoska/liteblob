@@ -1,6 +1,6 @@
 #
 # LiteBlob - Simple, streaming object storage.
-# Copyright (C) 2024-2026 Fabrika Charvat s.r.o. All rights reserved.
+# Copyright (C) 2024-2026 Fabrika Charvat s.r.o.
 # Developed by Partoska Laboratory team, <https://lab.partoska.com>
 #
 # This program is free software: you can redistribute it and/or modify
@@ -20,7 +20,16 @@
 #
 
 cmake_minimum_required(VERSION 3.20)
-project(liteblob VERSION 2.0.1 LANGUAGES C CXX)
+
+# The version is that of version.hpp; nothing in the build repeats it.
+set(PL_VERSION_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/src/lib/inc/liteblob/version.hpp")
+file(STRINGS "${PL_VERSION_HEADER}" PL_VERSION
+    REGEX "^#define LB_VERSION_(MAJOR|MINOR|PATCH) [0-9]")
+string(REGEX REPLACE "[^0-9;]" "" PL_VERSION "${PL_VERSION}")
+list(JOIN PL_VERSION "." PL_VERSION)
+project(liteblob VERSION ${PL_VERSION} LANGUAGES C CXX)
+set_property(DIRECTORY APPEND PROPERTY
+    CMAKE_CONFIGURE_DEPENDS "${PL_VERSION_HEADER}")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
